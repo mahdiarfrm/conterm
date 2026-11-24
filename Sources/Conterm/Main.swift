@@ -124,6 +124,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         AgentHooks.refreshIfInstalled()
         ClaudeUsageTap.refreshIfInstalled()
         OpenCodeIntegration.refreshIfInstalled()
+        AntigravityIntegration.refreshIfInstalled()
+        PiIntegration.refreshIfInstalled()
+        OmpIntegration.refreshIfInstalled()
 
         MainMenu.install(delegate: self)
 

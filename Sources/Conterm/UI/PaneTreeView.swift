@@ -152,6 +152,15 @@ func makePaneSurface(pane: Pane,
             guard let toolRaw = parts.first else { return }
             let tool = AgentTool(rawValue: toolRaw) ?? .generic
             let stateStr = parts.count > 1 ? parts[1] : ""
+            // A usage report, not a phase: the harness's own token /
+            // cost totals (Antigravity's status line). Carried on the
+            // pane for AgentCenter; never moves the pill.
+            if stateStr == "usage", parts.count > 2,
+               let usage = ReportedUsage.decodeEvent(parts[2]) {
+                pane.reportedUsage = usage
+                AgentCenter.shared.noteAgentActivity()
+                return
+            }
             // A tool call, not a phase: `tool:start:…` / `tool:end:…` (see
             // AgentToolEvent). Only a live session's calls count — a pill that
             // isn't showing has no bubbles to hang. A call starting is also
@@ -168,7 +177,9 @@ func makePaneSurface(pane: Pane,
                 AgentCenter.shared.scheduleToolEnrichment()
                 return
             }
-            if parts.count > 2, !parts[2].isEmpty { pane.agentTranscriptPath = parts[2] }
+            if parts.count > 2, !parts[2].isEmpty {
+                pane.agentTranscriptPath = parts[2]
+            }
             let phase: AgentStatus.Phase
             switch stateStr {
             case "start", "idle", "stop": phase = .ready
@@ -177,7 +188,9 @@ func makePaneSurface(pane: Pane,
             case "end", "exit":           phase = .idle
             default:                      return
             }
-            if phase == .idle { pane.agentTranscriptPath = nil }
+            if phase == .idle {
+                pane.agentTranscriptPath = nil
+                }
             let prev = pane.agent.phase
             let next = AgentStatus(phase: phase, tool: tool, progress: nil)
             guard pane.agent != next else { return }
@@ -301,8 +314,8 @@ struct RestoreHandoff {
     /// Resume the agent if one was running, else replay the saved
     /// scrollback. nil for a plain pane (cwd alone covers it) or when the
     /// file can't be written.
-    static func make(resumeSession: String?, scrollback: String?,
-                     cwd: String?) -> RestoreHandoff? {
+    static func make(resumeSession: String?,
+                     scrollback: String?, cwd: String?) -> RestoreHandoff? {
         if let id = resumeSession, !id.isEmpty {
             // The session's own directory, from its transcript — not the
             // pane's. Claude runs full-screen and the shell emits no OSC 7
