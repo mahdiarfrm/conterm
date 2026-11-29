@@ -871,7 +871,7 @@ struct SettingsPanel: View {
                     Toggle("", isOn: Binding(
                         get: { claudeUsageTapOn },
                         set: { on in
-                            let outcome = on ? ClaudeUsageTap.install() : ClaudeUsageTap.uninstall()
+                            let outcome = UsageLimitsModel.shared.setClaudeTap(on)
                             claudeUsageTapProblem = outcome == .ok ? nil : outcome
                             claudeUsageTapOn = ClaudeUsageTap.isInstalled
                         }

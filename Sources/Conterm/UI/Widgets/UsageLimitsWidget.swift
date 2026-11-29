@@ -107,8 +107,17 @@ final class UsageLimitsModel: ObservableObject {
     }
     private func stop() { timer?.invalidate(); timer = nil }
 
+    /// Turn the Claude tap on or off (Settings ▸ Config) and re-read at
+    /// once, so the widget's hint follows the switch.
+    func setClaudeTap(_ on: Bool) -> ClaudeUsageTap.Outcome {
+        let outcome = on ? ClaudeUsageTap.install() : ClaudeUsageTap.uninstall()
+        refresh()
+        return outcome
+    }
+
     /// Re-read every open provider. Also called when a provider's first
-    /// session or the pill appears, so neither waits for a tick.
+    /// session or the pill appears, and when the popover opens, so none of
+    /// them waits for a tick.
     func refresh() {
         // The timer outlives the widget; only poll while it's enabled.
         guard isEnabled() else { return }
@@ -279,6 +288,7 @@ struct UsageLimitsWidget: View {
             if let tool = selected {
                 WidgetShell(compact: compact, help: help(tool), onTap: {
                     showingPopover.toggle()
+                    if showingPopover { model.refresh() }
                     SoundEffects.shared.play(.toggle)
                 }) {
                     HStack(spacing: Theme.ui(5)) {
