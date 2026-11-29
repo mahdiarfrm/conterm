@@ -1443,6 +1443,8 @@ final class AppState: ObservableObject {
                 selectedID = tabs[next].id
             }
         }
+        // A closed pane sends no agent event, so presence is recounted here.
+        AgentCenter.shared.noteAgentActivity()
         SoundEffects.shared.play(.tabRemove)
     }
 
@@ -1737,7 +1739,10 @@ final class AppState: ObservableObject {
     /// terminating the app if no tabs remain.
     func closePane(tab: Tab, paneID: UUID) {
         let stillAlive = tab.paneTree.closePane(id: paneID)
-        if !stillAlive {
+        if stillAlive {
+            // The tab's dot and app-wide presence drop the closed pane's agent.
+            tab.recomputeAgentPhase()
+        } else {
             closeTab(tab)
         }
         focusActiveSurface()

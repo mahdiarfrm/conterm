@@ -295,6 +295,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                     }
                 }
                 self.windows.removeAll { $0.window === closing }
+                // Agent presence is counted across `windows`, so it is
+                // recounted once this one is out.
+                AgentCenter.shared.noteAgentActivity()
                 let afterOurs = self.windows.count
                 // Count visible windows AppKit knows about (subtract
                 // the one currently closing — it's still in NSApp.windows
