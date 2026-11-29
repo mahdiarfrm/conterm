@@ -132,8 +132,12 @@ enum ClaudeUsageTap {
         if installedCommand(existing) != nil { return .ok }
         try? fm.createDirectory(atPath: (spec.settingsPath as NSString).deletingLastPathComponent,
                                 withIntermediateDirectories: true)
+        // A symlinked file is backed up by its contents, as the hook
+        // install does: copying the link would save a pointer to the file
+        // about to change.
         if exists, !fm.fileExists(atPath: spec.backupPath) {
-            try? fm.copyItem(atPath: spec.settingsPath, toPath: spec.backupPath)
+            try? fm.copyItem(atPath: AgentHooks.linkTarget(of: spec.settingsPath),
+                             toPath: spec.backupPath)
         }
         var root = existing ?? [:]
         // Keep the user's other keys (padding, refreshInterval, …).

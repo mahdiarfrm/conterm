@@ -232,6 +232,30 @@ struct UsageLimitsTests {
         }
     }
 
+    @Test func aSymlinkedSettingsFileStaysALink() throws {
+        let original = #"{"statusLine":{"type":"command","command":"echo hi"}}"#
+        try withHome(nil) { home in
+            let fm = FileManager.default
+            let link = "\(home)/.claude/settings.json"
+            let real = "\(home)/dotfiles/settings.json"
+            try fm.createDirectory(atPath: "\(home)/dotfiles", withIntermediateDirectories: true)
+            try original.write(toFile: real, atomically: true, encoding: .utf8)
+            try fm.createSymbolicLink(atPath: link, withDestinationPath: real)
+
+            #expect(ClaudeUsageTap.install(home: home) == .ok)
+            #expect((try? fm.destinationOfSymbolicLink(atPath: link)) == real)
+            #expect(try command(home).contains("claude-statusline.sh"))
+            // The backup holds the original contents, not a link to the live file.
+            let backup = link + ".conterm-backup"
+            #expect((try? fm.destinationOfSymbolicLink(atPath: backup)) == nil)
+            #expect(try String(contentsOfFile: backup, encoding: .utf8) == original)
+
+            #expect(ClaudeUsageTap.uninstall(home: home) == .ok)
+            #expect((try? fm.destinationOfSymbolicLink(atPath: link)) == real)
+            #expect(try command(home) == "echo hi")
+        }
+    }
+
     @Test func unreadableSettingsAreLeftUntouched() throws {
         let broken = #"{"model":"opus","permissions":{"allow"#   // read mid-write
         try withHome(broken) { home in
